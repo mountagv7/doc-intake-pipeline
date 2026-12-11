@@ -49,9 +49,9 @@ Upload API → S3 → Lambda → **LLM-based field extraction** → database →
 ## Roadmap
 
 **v0.1: Core pipeline**
-- [ ] Terraform remote state (S3 backend)
-- [ ] S3 uploads bucket (encrypted, versioned, public access blocked)
-- [ ] DynamoDB results table
+- [x] Terraform remote state (S3 backend)
+- [x] S3 uploads bucket (encrypted, versioned, public access blocked)
+- [x] DynamoDB results table
 - [ ] Lambda extractor triggered by S3 events
 - [ ] Least-privilege IAM role for the Lambda
 - [ ] GitHub Actions: tests + `terraform plan` on PRs, `terraform apply` on merge to `main`
