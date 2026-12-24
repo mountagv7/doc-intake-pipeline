@@ -1,0 +1,29 @@
+name: CI
+
+on: 
+    pull_request:
+        branches: [main]
+
+permissions:
+  id-token: write
+  contents: read
+jobs:
+    terraform:
+        runs-on: ubuntu-latest
+        defaults:
+            run:
+                working-directory: infra
+        steps:
+                - uses: actions/checkout@v4
+                - uses: hashicorp/setup-terraform@v4
+                  with:
+                    terraform_version: "1.7.6"
+                - uses: aws-actions/configure-aws-credentials@v4
+                  with:
+                    role-to-assume: ${{ vars.AWS_ROLE_ARN}}
+                    aws-region: us-east-2
+                - run: terraform fmt -check -recursive # This command checks if the Terraform code is formatted correctly. If not, it will fail the workflow.
+                - run: terraform init -input=false # This command initializes the Terraform working directory, downloading any necessary plugins and modules.
+                - run: terraform validate # This command validates the Terraform configuration files for syntax errors and other issues.
+                - run: terraform plan -input=false # This command creates an execution plan, showing what actions Terraform will take to achieve the desired state defined in the configuration files.
+
