@@ -1,5 +1,5 @@
 locals {
-  github_repo = "MOUNTAGV7/doc-intake-pipeline"
+  github_repo = "mountagv7/doc-intake-pipeline"
   account_id  = data.aws_caller_identity.current.account_id
   region      = "us-east-2"
 }
