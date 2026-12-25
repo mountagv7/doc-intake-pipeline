@@ -1,29 +1,46 @@
 name: CI
 
-on: 
-    pull_request:
-        branches: [main]
+on:
+  pull_request:
+    branches: [main]
 
 permissions:
-  id-token: write
+  id-token: write   # lets the job request a GitHub OIDC token
   contents: read
-jobs:
-    terraform:
-        runs-on: ubuntu-latest
-        defaults:
-            run:
-                working-directory: infra
-        steps:
-                - uses: actions/checkout@v4
-                - uses: hashicorp/setup-terraform@v4
-                  with:
-                    terraform_version: "1.17.3"
-                - uses: aws-actions/configure-aws-credentials@v4
-                  with:
-                    role-to-assume: ${{ vars.AWS_ROLE_ARN}}
-                    aws-region: us-east-2
-                - run: terraform fmt -check -recursive # This command checks if the Terraform code is formatted correctly. If not, it will fail the workflow.
-                - run: terraform init -input=false # This command initializes the Terraform working directory, downloading any necessary plugins and modules.
-                - run: terraform validate # This command validates the Terraform configuration files for syntax errors and other issues.
-                - run: terraform plan -input=false # This command creates an execution plan, showing what actions Terraform will take to achieve the desired state defined in the configuration files.
 
+jobs:
+  terraform:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_version: "1.17.3"
+
+      # TEMPORARY: prints which repo/branch GitHub's token claims to come from.
+      # Prints only 4 fields from inside the token, never the token itself.
+      # Delete this step once the AWS login works.
+      - name: Debug OIDC claims (temporary)
+        run: |
+          TOKEN=$(curl -s -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" | jq -r '.value')
+          python3 -c "
+          import sys, json, base64
+          p = sys.argv[1].split('.')[1]; p += '=' * (-len(p) % 4)
+          c = json.loads(base64.urlsafe_b64decode(p))
+          print(json.dumps({k: c.get(k) for k in ['sub', 'aud', 'repository', 'repository_owner']}, indent=2))
+          " "$TOKEN"
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: us-east-2
+
+      - run: terraform fmt -check -recursive
+      - run: terraform init -input=false
+      - run: terraform validate
+      - run: terraform plan -input=false
